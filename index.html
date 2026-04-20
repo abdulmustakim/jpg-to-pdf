@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JPG to PDF Converter</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #eff6ff, #dbeafe, #bfdbfe);
+      color: #0f172a;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 32px 20px 24px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      color: #1d4ed8;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      max-width: 700px;
+      margin: 0 auto;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: #334155;
+    }
+
+    .app-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(30, 64, 175, 0.16);
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+    }
+
+    .upload-area {
+      border: 3px dashed #60a5fa;
+      background: #f8fbff;
+      border-radius: 22px;
+      padding: 36px 20px;
+      text-align: center;
+      transition: 0.25s ease;
+      cursor: pointer;
+    }
+
+    .upload-area.dragover {
+      background: #dbeafe;
+      border-color: #2563eb;
+      transform: scale(1.01);
+    }
+
+    .upload-area h2 {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+      color: #1e3a8a;
+    }
+
+    .upload-area p {
+      color: #475569;
+      margin-bottom: 18px;
+    }
+
+    .upload-area input {
+      display: none;
+    }
+
+    .browse-btn,
+    .convert-btn,
+    .clear-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .browse-btn,
+    .convert-btn {
+      background: #2563eb;
+      color: white;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25);
+    }
+
+    .browse-btn:hover,
+    .convert-btn:hover {
+      background: #1d4ed8;
+      transform: translateY(-1px);
+    }
+
+    .clear-btn {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .clear-btn:hover {
+      background: #cbd5e1;
+    }
+
+    .toolbar {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .file-count,
+    .status {
+      background: #eff6ff;
+      color: #1e40af;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+
+    .settings {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .setting-card {
+      background: #f8fafc;
+      border: 1px solid #dbeafe;
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .setting-card label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #1e3a8a;
+    }
+
+    .setting-card select,
+    .setting-card input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .setting-card select:focus,
+    .setting-card input:focus {
+      border-color: #2563eb;
+    }
+
+    .preview-grid {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .preview-card {
+      background: white;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+
+    .preview-card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      display: block;
+      background: #e2e8f0;
+    }
+
+    .preview-info {
+      padding: 12px;
+    }
+
+    .preview-info h3 {
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+      word-break: break-word;
+      color: #0f172a;
+    }
+
+    .preview-info p {
+      font-size: 0.85rem;
+      color: #475569;
+    }
+
+    .tips {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .tip {
+      background: #eff6ff;
+      border-left: 5px solid #2563eb;
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .tip h4 {
+      margin-bottom: 8px;
+      color: #1e3a8a;
+    }
+
+    .tip p {
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 18px;
+      color: #475569;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 14px;
+      }
+
+      .app-card {
+        padding: 16px;
+      }
+
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .toolbar-left,
+      .toolbar-right {
+        width: 100%;
+      }
+
+      .toolbar-left > *,
+      .toolbar-right > * {
+        width: 100%;
+      }
+
+      .browse-btn,
+      .convert-btn,
+      .clear-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>JPG to PDF Converter</h1>
+      <p>
+        Upload one or multiple JPG or JPEG images, preview them instantly, choose your page format,
+        and download them together as a clean PDF file directly in your browser.
+      </p>
+    </section>
+
+    <section class="app-card">
+      <label class="upload-area" id="uploadArea" for="imageInput">
+        <h2>Drop JPG files here</h2>
+        <p>or click the button below to browse your images</p>
+        <button type="button" class="browse-btn" id="browseBtn">Choose JPG Files</button>
+        <input type="file" id="imageInput" accept=".jpg,.jpeg,image/jpeg" multiple />
+      </label>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="file-count" id="fileCount">0 images selected</div>
+          <div class="status" id="statusText">Waiting for files</div>
+        </div>
+        <div class="toolbar-right">
+          <button class="clear-btn" id="clearBtn" type="button">Clear</button>
+          <button class="convert-btn" id="convertBtn" type="button">Convert to PDF</button>
+        </div>
+      </div>
+
+      <div class="settings">
+        <div class="setting-card">
+          <label for="pageSize">Page Size</label>
+          <select id="pageSize">
+            <option value="a4">A4</option>
+            <option value="letter">Letter</option>
+          </select>
+        </div>
+
+        <div class="setting-card">
+          <label for="pageOrientation">Orientation</label>
+          <select id="pageOrientation">
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </div>
+
+        <div class="setting-card">
+          <label for="fileName">PDF File Name</label>
+          <input type="text" id="fileName" value="converted-images" placeholder="Enter file name" />
+        </div>
+      </div>
+
+      <div class="preview-grid" id="previewGrid"></div>
+
+      <div class="tips">
+        <div class="tip">
+          <h4>Fast browser conversion</h4>
+          <p>Your JPG images are processed in the browser, so the conversion feels quick and easy.</p>
+        </div>
+        <div class="tip">
+          <h4>Multiple image support</h4>
+          <p>Select several JPG files and they will be added to the PDF in the same order.</p>
+        </div>
+        <div class="tip">
+          <h4>Simple download</h4>
+          <p>After conversion, the PDF is downloaded automatically with your chosen file name.</p>
+        </div>
+      </div>
+
+      <p class="footer-note">Supports `.jpg` and `.jpeg` image files.</p>
+    </section>
+  </div>
+
+  <script>
+    const { jsPDF } = window.jspdf;
+
+    const imageInput = document.getElementById("imageInput");
+    const uploadArea = document.getElementById("uploadArea");
+    const browseBtn = document.getElementById("browseBtn");
+    const previewGrid = document.getElementById("previewGrid");
+    const fileCount = document.getElementById("fileCount");
+    const statusText = document.getElementById("statusText");
+    const convertBtn = document.getElementById("convertBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const pageSize = document.getElementById("pageSize");
+    const pageOrientation = document.getElementById("pageOrientation");
+    const fileName = document.getElementById("fileName");
+
+    let selectedFiles = [];
+
+    browseBtn.addEventListener("click", () => imageInput.click());
+    imageInput.addEventListener("change", (event) => handleFiles(event.target.files));
+    clearBtn.addEventListener("click", clearAll);
+    convertBtn.addEventListener("click", convertToPDF);
+
+    ["dragenter", "dragover"].forEach((eventName) => {
+      uploadArea.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        uploadArea.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      uploadArea.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        uploadArea.classList.remove("dragover");
+      });
+    });
+
+    uploadArea.addEventListener("drop", (event) => {
+      handleFiles(event.dataTransfer.files);
+    });
+
+    function handleFiles(fileList) {
+      const files = Array.from(fileList).filter((file) =>
+        ["image/jpeg", "image/jpg"].includes(file.type) || /\.(jpg|jpeg)$/i.test(file.name)
+      );
+
+      if (!files.length) {
+        statusText.textContent = "Please select JPG files only";
+        return;
+      }
+
+      selectedFiles = files;
+      fileCount.textContent = `${selectedFiles.length} image${selectedFiles.length > 1 ? "s" : ""} selected`;
+      statusText.textContent = "Ready to convert";
+      renderPreviews();
+    }
+
+    function renderPreviews() {
+      previewGrid.innerHTML = "";
+
+      selectedFiles.forEach((file, index) => {
+        const reader = new FileReader();
+
+        reader.onload = (event) => {
+          const card = document.createElement("div");
+          card.className = "preview-card";
+          card.innerHTML = `
+            <img src="${event.target.result}" alt="${file.name}">
+            <div class="preview-info">
+              <h3>${index + 1}. ${file.name}</h3>
+              <p>${formatFileSize(file.size)}</p>
+            </div>
+          `;
+          previewGrid.appendChild(card);
+        };
+
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function clearAll() {
+      selectedFiles = [];
+      imageInput.value = "";
+      previewGrid.innerHTML = "";
+      fileCount.textContent = "0 images selected";
+      statusText.textContent = "Waiting for files";
+      fileName.value = "converted-images";
+    }
+
+    async function convertToPDF() {
+      if (!selectedFiles.length) {
+        statusText.textContent = "Add at least one JPG image first";
+        return;
+      }
+
+      statusText.textContent = "Converting...";
+      convertBtn.disabled = true;
+      convertBtn.style.opacity = "0.7";
+
+      try {
+        const pdf = new jsPDF({
+          orientation: pageOrientation.value,
+          unit: "mm",
+          format: pageSize.value
+        });
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const file = selectedFiles[i];
+          const imageData = await readFileAsDataURL(file);
+
+          const pageWidth = pdf.internal.pageSize.getWidth();
+          const pageHeight = pdf.internal.pageSize.getHeight();
+
+          const img = await loadImage(imageData);
+          const ratio = Math.min(pageWidth / img.width, pageHeight / img.height);
+
+          const imgWidth = img.width * ratio;
+          const imgHeight = img.height * ratio;
+          const x = (pageWidth - imgWidth) / 2;
+          const y = (pageHeight - imgHeight) / 2;
+
+          if (i > 0) {
+            pdf.addPage(pageSize.value, pageOrientation.value);
+          }
+
+          pdf.addImage(imageData, "JPEG", x, y, imgWidth, imgHeight);
+        }
+
+        const safeFileName = (fileName.value || "converted-images").trim().replace(/[\\/:*?"<>|]+/g, "-");
+        pdf.save(`${safeFileName}.pdf`);
+        statusText.textContent = "PDF downloaded successfully";
+      } catch (error) {
+        console.error(error);
+        statusText.textContent = "Conversion failed. Try again.";
+      } finally {
+        convertBtn.disabled = false;
+        convertBtn.style.opacity = "1";
+      }
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+  </script>
+</body>
+</html>
